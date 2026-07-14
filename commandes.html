@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <title>Commande - diwaan ikfini</title>
+</head>
+
+<body class="bg-[#2f1f18] flex items-center justify-center min-h-screen">
+
+  <div class="bg-white w-full max-w-lg p-6 rounded-2xl shadow-lg">
+
+    <h1 class="text-2xl font-bold text-center mb-6 text-[#3b2a22]">
+      Commander votre boisson ☕
+    </h1>
+
+    <!-- FORM -->
+    <form id="orderForm" class="space-y-4">
+
+      <input type="text" id="nom" placeholder="Votre nom"
+        class="w-full p-3 border rounded-lg" required>
+
+      <input type="text" id="adresse" placeholder="Votre adresse"
+        class="w-full p-3 border rounded-lg" required>
+
+      <input type="tel" id="numero" placeholder="Votre numéro WhatsApp"
+        class="w-full p-3 border rounded-lg" required>
+
+      <!-- Produit -->
+      <select id="produit" class="w-full p-3 border rounded-lg" required>
+        <option value="">-- Choisir un produit --</option>
+        <option value="Chocolat Chaud">Chocolat Chaud</option>
+        <option value="Wass Bouye">Wass Bouye</option>
+        <option value="Wass">Wass (gingembre citron)</option>
+        <option value="Lait Chaud">Lait Chaud</option>
+        <option value="Cafe liquide">Café liquide</option>
+        <option value="Cafe poudre">Café poudre</option>
+      </select>
+
+      <!-- Taille -->
+      <select id="taille" class="w-full p-3 border rounded-lg" required>
+        <option value="">-- Choisir taille --</option>
+      </select>
+
+      <!-- Quantité -->
+      <input type="number" id="quantite" min="1" value="1"
+        class="w-full p-3 border rounded-lg">
+
+      <!-- Total produit -->
+      <div class="text-lg font-bold text-[#3b2a22]">
+        Total : <span id="total">0</span> FCFA
+      </div>
+
+      <!-- Ajouter produit -->
+      <button type="button" id="addProduct"
+        class="w-full bg-orange-500 hover:bg-blue-600 text-white py-2 rounded">
+        Ajouter au panier
+      </button>
+
+      <!-- PANIER -->
+      <div class="mt-6">
+        <h2 class="font-bold text-lg mb-2">🛒 Panier</h2>
+        <ul id="panierList" class="space-y-2 text-sm"></ul>
+
+        <div class="mt-4 font-bold">
+          Total général : <span id="totalGeneral">0</span> FCFA
+        </div>
+      </div>
+
+      <!-- Commander -->
+      <button type="submit"
+        class="w-full bg-green-500 hover:bg-green-600 text-white py-3 rounded-lg font-bold">
+        Commander sur WhatsApp
+      </button>
+
+    </form>
+
+  </div>
+
+<script>
+/* DATA PRODUITS */
+const data = {
+  "Chocolat Chaud": [
+    { label: "Petit", price: 200 },
+    { label: "Grand", price: 400 }
+  ],
+  "Wass Bouye": [
+    { label: "Petit", price: 150 },
+    { label: "Grand", price: 300 }
+  ],
+  "Wass": [
+    { label: "Petit", price: 150 },
+    { label: "Grand", price: 300 }
+  ],
+  "Lait Chaud": [
+    { label: "Petit", price: 200 },
+    { label: "Grand", price: 400 }
+  ],
+  "Cafe liquide": [
+    { label: "Petit", price: 100 },
+    { label: "Moyen", price: 200 },
+    { label: "Grand", price: 300 }
+  ],
+  "Cafe poudre": [
+    { label: "250g", price: 1500 },
+    { label: "500g", price: 3000 },
+    { label: "1kg", price: 6000 }
+  ]
+};
+
+const produit = document.getElementById("produit");
+const taille = document.getElementById("taille");
+const total = document.getElementById("total");
+const quantite = document.getElementById("quantite");
+const panierList = document.getElementById("panierList");
+const totalGeneralEl = document.getElementById("totalGeneral");
+
+let panier = [];
+
+/* Charger tailles */
+produit.addEventListener("change", function () {
+  taille.innerHTML = "<option value=''>-- Choisir taille --</option>";
+
+  if (data[this.value]) {
+    data[this.value].forEach(item => {
+      let opt = document.createElement("option");
+      opt.value = item.price;
+      opt.textContent = item.label + " - " + item.price + " FCFA";
+      taille.appendChild(opt);
+    });
+  }
+
+  total.textContent = 0;
+});
+
+/* Calcul total produit */
+function calculTotal() {
+  let prix = parseInt(taille.value) || 0;
+  let qte = parseInt(quantite.value) || 1;
+  total.textContent = prix * qte;
+}
+
+taille.addEventListener("change", calculTotal);
+quantite.addEventListener("input", calculTotal);
+
+/* Ajouter au panier */
+document.getElementById("addProduct").addEventListener("click", function () {
+  let prod = produit.value;
+  let tailleText = taille.options[taille.selectedIndex]?.text;
+  let prix = parseInt(taille.value);
+  let qte = parseInt(quantite.value);
+
+  if (!prod || !prix) {
+    alert("Choisis un produit et une taille !");
+    return;
+  }
+
+  panier.push({ produit: prod, taille: tailleText, prix, quantite: qte });
+
+  afficherPanier();
+});
+
+/* Afficher panier */
+function afficherPanier() {
+  panierList.innerHTML = "";
+  let totalGeneral = 0;
+
+  panier.forEach((item, index) => {
+    let sousTotal = item.prix * item.quantite;
+    totalGeneral += sousTotal;
+
+    let li = document.createElement("li");
+    li.className = "flex justify-between bg-gray-100 p-2 rounded";
+
+    li.innerHTML = `
+      <span>${item.produit} (${item.taille}) x${item.quantite}</span>
+      <span>${sousTotal} FCFA 
+        <button onclick="supprimer(${index})" class="text-red-500 ml-2">❌</button>
+      </span>
+    `;
+
+    panierList.appendChild(li);
+  });
+
+  totalGeneralEl.textContent = totalGeneral;
+}
+
+/* Supprimer */
+function supprimer(index) {
+  panier.splice(index, 1);
+  afficherPanier();
+}
+
+/* WhatsApp */
+document.getElementById("orderForm").addEventListener("submit", function(e){
+  e.preventDefault();
+
+  let nom = document.getElementById("nom").value;
+  let adresse = document.getElementById("adresse").value;
+  let numero = document.getElementById("numero").value;
+
+  if (panier.length === 0) {
+    alert("Ajoute au moins un produit !");
+    return;
+  }
+
+  let message = `Bonjour☕
+Nom: ${nom}
+Adresse: ${adresse}
+Numéro: ${numero}
+
+Commande :\n`;
+
+  let totalGeneral = 0;
+
+  panier.forEach(item => {
+    let sousTotal = item.prix * item.quantite;
+    totalGeneral += sousTotal;
+
+    message += `- ${item.produit} (${item.taille}) x${item.quantite} = ${sousTotal} FCFA\n`;
+  });
+
+  message += `\nTotal: ${totalGeneral} FCFA`;
+
+  let url = "https://wa.me/221771325848?text=" + encodeURIComponent(message);
+  window.open(url, "_blank");
+});
+</script>
+
+</body>
+</html>
